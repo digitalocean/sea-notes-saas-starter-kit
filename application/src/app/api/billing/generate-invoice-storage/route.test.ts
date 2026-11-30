@@ -1,17 +1,29 @@
 import { NextRequest } from 'next/server';
-import { POST as generateInvoiceStorageHandler } from './route';
+import { POST } from './route';
 import { createInvoiceService } from 'services/invoice/invoiceFactory';
 import { createDatabaseService } from 'services/database/databaseFactory';
 import { createBillingService } from 'services/billing/billingFactory';
 import { createStorageService } from 'services/storage/storageFactory';
 import { pdfService } from 'services/pdf/pdfService';
 
+// Mock the session lookup used by withAuth (next-auth itself ships ESM that Jest can't load)
+const mockAuth = jest.fn();
+jest.mock('lib/auth/auth', () => ({
+  auth: () => mockAuth(),
+}));
+
 // Mock all services
 jest.mock('services/invoice/invoiceFactory');
 jest.mock('services/database/databaseFactory');
 jest.mock('services/billing/billingFactory');
 jest.mock('services/storage/storageFactory');
-jest.mock('services/pdf/pdfService');
+// Factory mock: puppeteer is ESM-only, so the real module must never be loaded by Jest
+jest.mock('services/pdf/pdfService', () => ({
+  pdfService: {
+    isAvailable: jest.fn(),
+    generateInvoicePDF: jest.fn(),
+  },
+}));
 
 const mockCreateInvoiceService = createInvoiceService as jest.MockedFunction<typeof createInvoiceService>;
 const mockCreateDatabaseService = createDatabaseService as jest.MockedFunction<typeof createDatabaseService>;
@@ -21,7 +33,7 @@ const mockCreateStorageService = createStorageService as jest.MockedFunction<typ
 describe('generateInvoiceStorageHandler', () => {
   const mockUser = {
     id: 'user-123',
-    role: 'user',
+    role: 'USER',
     email: 'test@example.com'
   };
 
@@ -29,8 +41,27 @@ describe('generateInvoiceStorageHandler', () => {
     method: 'POST'
   });
 
+  const callRoute = () => POST(mockRequest, { params: Promise.resolve({}) });
+
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockAuth.mockResolvedValue({ user: mockUser });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should return 401 when the user is not authenticated', async () => {
+    mockAuth.mockResolvedValue(null);
+
+    const response = await callRoute();
+    const data = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(data.error).toBe('Unauthorized');
+    expect(mockCreateDatabaseService).not.toHaveBeenCalled();
   });
 
   it('should generate and upload invoice successfully', async () => {
@@ -53,7 +84,7 @@ describe('generateInvoiceStorageHandler', () => {
         create: jest.fn()
       }
     };
-    mockCreateDatabaseService.mockResolvedValue(mockDb as unknown);
+    mockCreateDatabaseService.mockResolvedValue(mockDb as never);
 
     // Mock billing service
     const mockBillingService = {
@@ -70,7 +101,7 @@ describe('generateInvoiceStorageHandler', () => {
       createCustomer: jest.fn().mockResolvedValue({ id: 'cus_123' }),
       createSubscription: jest.fn()
     };
-    mockCreateBillingService.mockResolvedValue(mockBillingService as unknown);
+    mockCreateBillingService.mockResolvedValue(mockBillingService as never);
 
     // Mock invoice service
     const mockInvoiceService = {
@@ -84,7 +115,7 @@ describe('generateInvoiceStorageHandler', () => {
         connected: true
       })
     };
-    mockCreateInvoiceService.mockResolvedValue(mockInvoiceService as unknown);
+    mockCreateInvoiceService.mockResolvedValue(mockInvoiceService as never);
 
     // Mock storage service
     const mockStorageService = {
@@ -95,7 +126,7 @@ describe('generateInvoiceStorageHandler', () => {
         connected: true
       })
     };
-    mockCreateStorageService.mockResolvedValue(mockStorageService as unknown);
+    mockCreateStorageService.mockResolvedValue(mockStorageService as never);
 
     // Mock PDF service
     (pdfService.isAvailable as jest.Mock).mockResolvedValue(true);
@@ -104,7 +135,7 @@ describe('generateInvoiceStorageHandler', () => {
     // Set environment variable
     process.env.STRIPE_PRO_PRICE_ID = 'price_pro';
 
-    const response = await generateInvoiceStorageHandler(mockRequest, mockUser);
+    const response = await callRoute();
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -121,9 +152,9 @@ describe('generateInvoiceStorageHandler', () => {
         findById: jest.fn().mockResolvedValue(null)
       }
     };
-    mockCreateDatabaseService.mockResolvedValue(mockDb as unknown);
+    mockCreateDatabaseService.mockResolvedValue(mockDb as never);
 
-    const response = await generateInvoiceStorageHandler(mockRequest, mockUser);
+    const response = await callRoute();
     const data = await response.json();
 
     expect(response.status).toBe(404);
@@ -147,7 +178,7 @@ describe('generateInvoiceStorageHandler', () => {
         }])
       }
     };
-    mockCreateDatabaseService.mockResolvedValue(mockDb as unknown);
+    mockCreateDatabaseService.mockResolvedValue(mockDb as never);
 
     const mockBillingService = {
       getProducts: jest.fn().mockResolvedValue([{
@@ -156,7 +187,7 @@ describe('generateInvoiceStorageHandler', () => {
         amount: 12.00
       }])
     };
-    mockCreateBillingService.mockResolvedValue(mockBillingService as unknown);
+    mockCreateBillingService.mockResolvedValue(mockBillingService as never);
 
     const mockInvoiceService = {
       checkConfiguration: jest.fn().mockResolvedValue({
@@ -164,11 +195,11 @@ describe('generateInvoiceStorageHandler', () => {
         connected: false
       })
     };
-    mockCreateInvoiceService.mockResolvedValue(mockInvoiceService as unknown);
+    mockCreateInvoiceService.mockResolvedValue(mockInvoiceService as never);
 
     process.env.STRIPE_PRO_PRICE_ID = 'price_pro';
 
-    const response = await generateInvoiceStorageHandler(mockRequest, mockUser);
+    const response = await callRoute();
     const data = await response.json();
 
     expect(response.status).toBe(500);
@@ -192,7 +223,7 @@ describe('generateInvoiceStorageHandler', () => {
         }])
       }
     };
-    mockCreateDatabaseService.mockResolvedValue(mockDb as unknown);
+    mockCreateDatabaseService.mockResolvedValue(mockDb as never);
 
     const mockBillingService = {
       getProducts: jest.fn().mockResolvedValue([{
@@ -201,7 +232,7 @@ describe('generateInvoiceStorageHandler', () => {
         amount: 12.00
       }])
     };
-    mockCreateBillingService.mockResolvedValue(mockBillingService as unknown);
+    mockCreateBillingService.mockResolvedValue(mockBillingService as never);
 
     const mockInvoiceService = {
       generateInvoice: jest.fn().mockResolvedValue({
@@ -214,7 +245,7 @@ describe('generateInvoiceStorageHandler', () => {
         connected: true
       })
     };
-    mockCreateInvoiceService.mockResolvedValue(mockInvoiceService as unknown);
+    mockCreateInvoiceService.mockResolvedValue(mockInvoiceService as never);
 
     const mockStorageService = {
       checkConfiguration: jest.fn().mockResolvedValue({
@@ -222,14 +253,14 @@ describe('generateInvoiceStorageHandler', () => {
         connected: false
       })
     };
-    mockCreateStorageService.mockResolvedValue(mockStorageService as unknown);
+    mockCreateStorageService.mockResolvedValue(mockStorageService as never);
 
     (pdfService.isAvailable as jest.Mock).mockResolvedValue(true);
     (pdfService.generateInvoicePDF as jest.Mock).mockResolvedValue(Buffer.from('PDF content'));
 
     process.env.STRIPE_PRO_PRICE_ID = 'price_pro';
 
-    const response = await generateInvoiceStorageHandler(mockRequest, mockUser);
+    const response = await callRoute();
     const data = await response.json();
 
     expect(response.status).toBe(500);

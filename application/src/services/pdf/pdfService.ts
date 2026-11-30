@@ -49,7 +49,7 @@ export class PDFService {
     try {
       // Set content and wait for it to load
       await page.setContent(html, {
-        waitUntil: 'networkidle0',
+        waitUntil: 'load',
         timeout: 30000
       });
 
@@ -406,7 +406,7 @@ ${html}
     try {
       // Set content and wait for it to load
       await page.setContent(completeHTML, {
-        waitUntil: ['networkidle0', 'domcontentloaded'],
+        waitUntil: 'load',
         timeout: 30000
       });
 

@@ -31,11 +31,25 @@ describe('createNote', () => {
     expect(await res.json()).toEqual(note);
   });
 
-  it('returns 400 if title or content missing', async () => {
-    const req = makeRequest({ title: '', content: '' });
+  it('returns 400 if content missing', async () => {
+    const req = makeRequest({ title: 'Some title', content: '' });
     const res = await createNote(req, user);
     expect(res.status).toBe(HTTP_STATUS.BAD_REQUEST);
-    expect(await res.json()).toEqual({ error: 'Title and content are required' });
+    expect(await res.json()).toEqual({ error: 'Content is required' });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('uses a timestamp title when no title is provided', async () => {
+    const note = { id: 'n2', userId: 'user-1', title: 'Note - 1/1/2025', content: 'c' };
+    mockCreate.mockResolvedValue(note);
+    const req = makeRequest({ content: 'c' });
+    const res = await createNote(req, user);
+    expect(res.status).toBe(HTTP_STATUS.CREATED);
+    expect(mockCreate).toHaveBeenCalledWith({
+      userId: 'user-1',
+      title: expect.stringMatching(/^Note - /),
+      content: 'c',
+    });
   });
 
   it('returns 500 on db error', async () => {

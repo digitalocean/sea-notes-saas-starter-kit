@@ -54,7 +54,7 @@ describe('ConfirmationDialog', () => {
     render(<ConfirmationDialog {...mockProps} />);
 
     // This simulates clicking the backdrop to close the dialog
-    fireEvent.click(document.querySelector('.MuiBackdrop-root'));
+    fireEvent.click(document.querySelector('.MuiBackdrop-root')!);
 
     expect(mockProps.onCancel).toHaveBeenCalled();
   });

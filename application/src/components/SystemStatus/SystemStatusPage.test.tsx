@@ -10,6 +10,12 @@ const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <ThemeProvider theme={theme}>{children}</ThemeProvider>
 );
 
+// Mock the Next.js app router used for the "Return home" button
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
 // Mock the ConfigurableServiceCard component
 jest.mock('./ConfigurableServiceCard', () => {
   return function MockConfigurableServiceCard({ service }: { service: any }) {

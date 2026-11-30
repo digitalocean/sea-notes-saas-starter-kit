@@ -35,6 +35,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
@@ -51,6 +52,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
@@ -67,6 +69,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
@@ -82,6 +85,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
@@ -103,6 +107,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
@@ -121,6 +126,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
@@ -139,6 +145,7 @@ describe('NotesGridView', () => {
         onViewNote={mockHandlers.onViewNote}
         onEditNote={mockHandlers.onEditNote}
         onDeleteNote={mockHandlers.onDeleteNote}
+        recentlyUpdatedTitles={new Set()}
       />
     );
 
