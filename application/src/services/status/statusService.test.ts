@@ -20,6 +20,7 @@ const mockEmailService = {
   checkConfiguration: jest.fn(),
   checkConnection: jest.fn(),
   sendReactEmail: jest.fn(),
+  isEmailEnabled: jest.fn().mockReturnValue(true),
   isRequired: jest.fn().mockReturnValue(true),
 } as jest.Mocked<EmailService>;
 
@@ -31,7 +32,8 @@ const mockDatabaseService = {
   user: {} as any,
   subscription: {} as any,
   note: {} as any,
-} as jest.Mocked<DatabaseClient>;
+  verificationToken: {} as any,
+} as unknown as jest.Mocked<DatabaseClient>;
 
 const mockBillingService = {
   listCustomer: jest.fn(),
@@ -253,7 +255,7 @@ describe('StatusService', () => {
     });
   });
   describe('checkAllServices', () => {
-    it('should return an array with storage, email, database, billing and auth services status', async () => {
+    it('should return an array with storage, email, database, billing, auth and invoice services status', async () => {
       // Arrange
       mockStorageService.checkConnection.mockResolvedValue(true);
 
@@ -262,12 +264,13 @@ describe('StatusService', () => {
 
       // Assert
       expect(Array.isArray(results)).toBe(true);
-      expect(results.length).toBe(5); // Storage + Email + Database + Billing + Auth
+      expect(results.length).toBe(6); // Storage + Email + Database + Billing + Auth + Invoice
       expect(results.some((r) => r.name.includes('Storage'))).toBe(true);
       expect(results.some((r) => r.name.includes('Email'))).toBe(true);
       expect(results.some((r) => r.name.includes('Database'))).toBe(true);
       expect(results.some((r) => r.name.includes('Billing'))).toBe(true);
       expect(results.some((r) => r.name.includes('Auth'))).toBe(true);
+      expect(results.some((r) => r.name.includes('Invoice'))).toBe(true);
     });
   });
   describe('Health State Management', () => {
@@ -312,7 +315,7 @@ describe('StatusService', () => {
         await StatusService.initialize();
         const healthState = StatusService.getHealthState(); // Assert
         expect(healthState).toBeDefined();
-        expect(healthState?.services).toHaveLength(5); // Storage + Email + Database + Billing + Auth
+        expect(healthState?.services).toHaveLength(6); // Storage + Email + Database + Billing + Auth + Invoice
         expect(healthState?.isHealthy).toBe(true);
         expect(StatusService.isApplicationHealthy()).toBe(true);
       } finally {
